@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TPC / TFS Lead Intelligence</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Mulish:wght@300;400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09090f;--bg2:#0f1018;--bg3:#14161f;--bg4:#1a1d2a;--bg5:#1f2235;
+  --bd:#232640;--bd2:#2d3155;--bd3:#3a3f6b;
+  --tx:#eceef8;--tx2:#8b91b8;--tx3:#4a5080;
+  --ac:#5b6ef5;--ac2:#4a5de0;
+  --s1:#3cb8f5;--s2:#1adb82;--s3:#f5b800;--s4:#f55b6e;
+  --gr:#1adb82;--rd:#f55b6e;--am:#f5b800;--pu:#9d6ef5;--te:#00d4c8;--pk:#f56eb5;--or:#f5823c;
+  --ff:'Mulish',sans-serif;--fm:'Syne',sans-serif;--fc:'JetBrains Mono',monospace;
+  --rad:10px;--rad2:14px;--rad3:20px;
+}
+html,body{background:var(--bg);color:var(--tx);font-family:var(--ff);font-size:14px;min-height:100vh}
+#setup{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+.setup-card{background:var(--bg2);border:1px solid var(--bd2);border-radius:var(--rad3);padding:34px 38px;width:100%;max-width:500px;position:relative;overflow:hidden}
+.setup-card::before{content:'';position:absolute;top:-80px;right:-80px;width:240px;height:240px;background:radial-gradient(circle,rgba(91,110,245,.09) 0%,transparent 70%);pointer-events:none}
+.setup-logo{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.setup-ic{width:34px;height:34px;background:var(--ac);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--fm);color:#fff}
+.setup-brand{font-family:var(--fm);font-size:17px;font-weight:700}
+.setup-brand em{color:var(--ac);font-style:normal}
+.setup-h{font-family:var(--fm);font-size:20px;font-weight:700;margin-bottom:5px}
+.setup-sub{font-size:11px;color:var(--tx2);line-height:1.65;margin-bottom:18px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label{font-size:10px;color:var(--tx2);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.field input{background:var(--bg3);border:1px solid var(--bd2);border-radius:var(--rad);color:var(--tx);font-family:var(--fc);font-size:12px;padding:10px 12px;outline:none;transition:border .15s;width:100%}
+.field input:focus{border-color:var(--ac)}
+.field input::placeholder{color:var(--tx3)}
+.field-hint{font-size:10px;color:var(--tx3);margin-top:3px;line-height:1.5}
+.pipes-preview{background:var(--bg3);border:1px solid var(--bd);border-radius:var(--rad);padding:11px 13px;margin-bottom:14px}
+.pipes-preview-h{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.09em;font-weight:600;margin-bottom:7px}
+.pchip{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tx2);margin-bottom:4px}
+.pchip-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.stages-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)}
+.sc-chip{font-size:9px;padding:2px 8px;border-radius:4px;font-family:var(--fc);font-weight:500}
+.btn-connect{width:100%;padding:12px;border-radius:var(--rad);background:var(--ac);color:#fff;border:none;font-family:var(--fm);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;margin-top:4px}
+.btn-connect:hover{background:var(--ac2)}
+.btn-connect:disabled{opacity:.5;cursor:not-allowed}
+.err{font-size:11px;color:var(--rd);background:rgba(245,91,110,.07);border:1px solid rgba(245,91,110,.18);border-radius:6px;padding:8px 10px;margin-top:8px;display:none}
+.setup-note{font-size:9px;color:var(--tx3);text-align:center;margin-top:10px;line-height:1.6}
+#dash{display:none;flex-direction:column;min-height:100vh}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border-bottom:1px solid var(--bd);background:var(--bg2);position:sticky;top:0;z-index:60;flex-wrap:wrap;gap:6px}
+.hdr-l{display:flex;align-items:center;gap:9px}
+.hdr-ic{width:26px;height:26px;background:var(--ac);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:var(--fm);color:#fff;flex-shrink:0}
+.hdr-title{font-family:var(--fm);font-size:14px;font-weight:700}
+.hdr-sub{font-size:10px;color:var(--tx3)}
+.hdr-r{display:flex;align-items:center;gap:5px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--gr);animation:blink 2.5s infinite;flex-shrink:0}
+.mock-dot{width:6px;height:6px;border-radius:50%;background:var(--am);flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.ts{font-size:10px;color:var(--tx3);font-family:var(--fc)}
+.data-mode{font-size:9px;padding:2px 7px;border-radius:4px;font-family:var(--fc)}
+.dm-live{background:rgba(26,219,130,.1);color:var(--gr)}
+.dm-mock{background:rgba(245,184,0,.1);color:var(--am)}
+.btn-sm{padding:4px 10px;border-radius:6px;border:1px solid var(--bd2);background:transparent;color:var(--tx2);font-size:11px;font-family:var(--ff);cursor:pointer;transition:all .12s;white-space:nowrap}
+.btn-sm:hover{background:var(--bg4);color:var(--tx)}
+.pbar{display:flex;align-items:center;gap:5px;padding:7px 20px;border-bottom:1px solid var(--bd);background:var(--bg3);overflow-x:auto}
+.pbar::-webkit-scrollbar{height:3px}
+.pbar::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+.plbl{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.1em;white-space:nowrap;margin-right:4px;flex-shrink:0}
+.pb{padding:4px 11px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--tx3);font-size:11px;font-family:var(--ff);cursor:pointer;transition:all .12s;white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:5px}
+.pb:hover{color:var(--tx);background:var(--bg4)}
+.pb.on{color:var(--tx);border-color:var(--bd2);background:var(--bg4)}
+.pb.all-on{background:var(--ac);border-color:var(--ac);color:#fff}
+.tbar{display:flex;align-items:center;gap:4px;padding:7px 20px;border-bottom:1px solid var(--bd);background:var(--bg2);flex-wrap:wrap}
+.tl{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.1em;margin-right:4px;white-space:nowrap;flex-shrink:0}
+.tb{padding:4px 11px;border-radius:5px;border:1px solid transparent;background:transparent;color:var(--tx2);font-size:11px;font-family:var(--ff);cursor:pointer;transition:all .12s;white-space:nowrap}
+.tb:hover{color:var(--tx);background:var(--bg4)}
+.tb.on{background:var(--ac);color:#fff}
+.tbar-r{margin-left:auto;display:flex;align-items:center;gap:5px}
+.di{background:var(--bg3);border:1px solid var(--bd2);border-radius:5px;color:var(--tx);padding:4px 7px;font-size:11px;font-family:var(--ff);display:none}
+.sbar{display:flex;align-items:center;gap:8px;padding:4px 20px;border-bottom:1px solid var(--bd);font-size:10px;min-height:26px;flex-wrap:wrap;background:var(--bg)}
+.sbi{display:flex;align-items:center;gap:3px}
+.sbd{width:5px;height:5px;border-radius:50%}
+.tab-bar{display:flex;align-items:center;gap:2px;padding:0 20px;border-bottom:1px solid var(--bd);background:var(--bg2)}
+.tab-btn{padding:10px 16px;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--tx3);font-size:12px;font-family:var(--ff);font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;margin-bottom:-1px}
+.tab-btn:hover{color:var(--tx2)}
+.tab-btn.tab-on{color:var(--tx);border-bottom-color:var(--ac)}
+.tab-pane{display:none}
+.tab-pane.tab-active{display:flex;flex-direction:column;gap:12px}
+.cnt{padding:13px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.funnel-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.fc{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rad2);padding:12px 14px;position:relative;overflow:hidden;transition:border .15s}
+.fc:hover{border-color:var(--bd3)}
+.fc-accent{position:absolute;top:0;left:0;right:0;height:2px}
+.fc-tag{font-size:9px;font-weight:600;font-family:var(--fc);padding:2px 6px;border-radius:4px;display:inline-flex;margin-bottom:6px}
+.fc-lbl{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;font-weight:600;line-height:1.3}
+.fc-val{font-size:22px;font-weight:700;font-family:var(--fc);color:var(--tx);line-height:1}
+.fc-rate{font-size:11px;margin-top:4px;font-weight:600;font-family:var(--fc)}
+.fc-sub{font-size:9px;color:var(--tx3);margin-top:2px}
+.rhi{color:var(--gr)}.rmd{color:var(--am)}.rlo{color:var(--rd)}.rna{color:var(--tx3)}
+.metric-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.mc{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rad2);padding:11px 13px;position:relative;overflow:hidden}
+.mc-top{position:absolute;top:0;left:0;right:0;height:2px}
+.mc-lbl{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;font-weight:600}
+.mc-val{font-size:18px;font-weight:700;font-family:var(--fc);color:var(--tx);line-height:1}
+.mc-sub{font-size:9px;color:var(--tx3);margin-top:3px}
+.tbl-wrap{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rad2);overflow:hidden}
+.tbl-hdr{display:grid;grid-template-columns:175px 60px 90px 105px 80px 75px 70px 70px;padding:8px 14px;border-bottom:1px solid var(--bd);background:var(--bg3)}
+.tbl-hdr span{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);font-weight:600;white-space:nowrap}
+.tbl-hdr span:not(:first-child){text-align:right}
+.tr{display:grid;grid-template-columns:175px 60px 90px 105px 80px 75px 70px 70px;padding:9px 14px;border-bottom:1px solid var(--bd);align-items:center;transition:background .1s}
+.tr:last-child{border-bottom:none}
+.tr:hover{background:var(--bg3)}
+.tr>*:not(:first-child){text-align:right;font-family:var(--fc);font-size:11px;color:var(--tx)}
+.sn{display:flex;align-items:center;gap:7px}
+.snd{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.snl{font-size:11px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.snt{font-size:9px;color:var(--tx3);margin-top:1px}
+.cr{font-size:11px;font-weight:600;font-family:var(--fc)}
+.load-row{padding:26px;text-align:center;color:var(--tx3);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.spin{width:18px;height:18px;border:2px solid var(--bd2);border-top-color:var(--ac);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cc{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rad2);padding:13px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.sec-t{font-family:var(--fm);font-size:12px;font-weight:600;color:var(--tx)}
+.sbg{font-size:9px;padding:2px 6px;border-radius:3px;background:var(--bg4);color:var(--tx3);font-family:var(--fc)}
+.sort-sel{background:var(--bg3);border:1px solid var(--bd);border-radius:5px;color:var(--tx2);font-size:10px;padding:3px 6px;font-family:var(--ff);cursor:pointer}
+.tlc{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rad2);padding:13px}
+.tl-leg{display:flex;flex-wrap:wrap;gap:8px}
+.tll{display:flex;align-items:center;gap:3px;font-size:9px;color:var(--tx3)}
+.tls{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+.bot-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panel{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rad2);padding:13px}
+.ff-stage{display:flex;align-items:stretch;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)}
+.ff-stage:last-child{border-bottom:none}
+.ff-ic{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--fc);flex-shrink:0;margin-top:1px}
+.ff-body{flex:1}
+.ff-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.ff-lbl{font-size:11px;font-weight:600;color:var(--tx)}
+.ff-val{font-size:13px;font-weight:700;font-family:var(--fc)}
+.ff-pct{font-size:9px;color:var(--tx3);font-weight:400;margin-left:4px}
+.ff-bg{height:4px;background:var(--bg5);border-radius:2px;overflow:hidden}
+.ff-fill{height:100%;border-radius:2px;transition:width .7s ease}
+.ff-drop{font-size:9px;color:var(--tx3);margin-top:3px}
+.sig{display:flex;gap:8px;padding:8px 10px;background:var(--bg3);border-radius:7px;border:1px solid var(--bd);margin-bottom:6px}
+.sig-i{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;flex-shrink:0;margin-top:1px}
+.sig-t{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:1px}
+.sig-b{font-size:10px;color:var(--tx2);line-height:1.55}
+.sig-b strong{color:var(--tx);font-weight:600}
+.emp{display:flex;flex-direction:column;align-items:center;padding:22px;gap:8px;color:var(--tx3)}
+.emp-i{font-size:20px;opacity:.3}
+.emp p{font-size:11px;text-align:center;line-height:1.6;max-width:200px}
+.rank-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rank-card{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rad2);overflow:hidden}
+.rank-card-hdr{padding:11px 14px;border-bottom:1px solid var(--bd);background:var(--bg3);display:flex;align-items:center;justify-content:space-between}
+.rank-card-title{font-family:var(--fm);font-size:12px;font-weight:600;color:var(--tx)}
+.rank-card-sub{font-size:9px;color:var(--tx3)}
+.rank-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--bd);transition:background .1s}
+.rank-row:last-child{border-bottom:none}
+.rank-row:hover{background:var(--bg3)}
+.rank-pos{width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:var(--fc);flex-shrink:0}
+.rank-pos-1{background:rgba(245,184,0,.15);color:var(--am)}
+.rank-pos-2{background:rgba(180,180,180,.1);color:#aaa}
+.rank-pos-3{background:rgba(180,100,50,.1);color:#cd7f32}
+.rank-pos-n{background:var(--bg4);color:var(--tx3)}
+.rank-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.rank-name{flex:1;font-size:11px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-bar-bg{height:3px;background:var(--bg5);border-radius:2px;overflow:hidden;margin-top:3px}
+.rank-bar-fill{height:100%;border-radius:2px;transition:width .6s ease}
+.rank-val{font-size:13px;font-weight:700;font-family:var(--fc);flex-shrink:0}
+.composite-card{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rad2);overflow:hidden}
+.composite-hdr{padding:11px 14px;border-bottom:1px solid var(--bd);background:var(--bg3)}
+.composite-hdr-row{display:grid;grid-template-columns:28px 28px 1fr 70px 70px 70px 80px;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--bd);background:var(--bg3)}
+.composite-hdr-row span{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);font-weight:600;text-align:right}
+.composite-hdr-row span:nth-child(3){text-align:left}
+.composite-row{display:grid;grid-template-columns:28px 28px 1fr 70px 70px 70px 80px;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--bd);transition:background .1s}
+.composite-row:last-child{border-bottom:none}
+.composite-row:hover{background:var(--bg3)}
+.composite-row>*{font-family:var(--fc);font-size:11px;color:var(--tx);text-align:right}
+.composite-row>*:nth-child(3){text-align:left}
+.score-badge{font-size:11px;font-weight:700;font-family:var(--fc);padding:3px 8px;border-radius:5px;text-align:center}
+@media(max-width:760px){
+  .funnel-cards{grid-template-columns:1fr 1fr}
+  .tbl-hdr,.tr{grid-template-columns:140px 55px 80px 80px 65px}
+  .tbl-hdr span:nth-child(n+6),.tr>*:nth-child(n+6){display:none}
+  .chart-row,.bot-row,.rank-grid{grid-template-columns:1fr}
+  .composite-hdr-row,.composite-row{grid-template-columns:24px 24px 1fr 55px 55px}
+  .composite-hdr-row span:nth-child(n+6),.composite-row>*:nth-child(n+6){display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+<div class="setup-card">
+  <div class="setup-logo">
+    <div class="setup-ic">TPC</div>
+    <div class="setup-brand">Lead<em>Intel</em> <span style="color:var(--tx3);font-weight:400;font-size:12px">TPC / TFS</span></div>
+  </div>
+  <div class="setup-h">Connect GoHighLevel</div>
+  <div class="setup-sub">Enter your GHL API key and Location ID. Credentials are saved to this browser permanently so you only need to do this once.</div>
+  <div class="field">
+    <label>API Key (Private Integration Token)</label>
+    <input id="ghl_key" type="password" placeholder="pit_xxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+    <div class="field-hint">GHL Settings > Private Integrations > your token. Paste with or without "Bearer" prefix, both work.</div>
+  </div>
+  <div class="field">
+    <label>Location ID</label>
+    <input id="ghl_loc" placeholder="xxxxxxxxxxxxxxxxxxxxxxxx">
+    <div class="field-hint">GHL Settings > Business Profile, or visible in your sub-account URL after /location/</div>
+  </div>
+  <div class="pipes-preview">
+    <div class="pipes-preview-h">Pre-configured: 7 pipelines, 4 funnel stages</div>
+    <div id="setupPipes"></div>
+    <div class="stages-row">
+      <span class="sc-chip" style="background:rgba(60,184,245,.1);color:var(--s1)">Inspection Booked</span>
+      <span class="sc-chip" style="background:rgba(26,219,130,.1);color:var(--s2)">Inspection Completed</span>
+      <span class="sc-chip" style="background:rgba(245,184,0,.1);color:var(--s3)">$ Proposed</span>
+      <span class="sc-chip" style="background:rgba(245,91,110,.1);color:var(--s4)">$ Sold</span>
+    </div>
+  </div>
+  <button class="btn-connect" id="connectBtn" onclick="doConnect()">Connect &amp; Load Dashboard</button>
+  <div class="err" id="errMsg"></div>
+  <div class="setup-note">Credentials saved locally in this browser only. This is an internal tool — do not share the URL with people outside your team.</div>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash">
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="hdr-ic">TPC</div>
+    <div>
+      <div class="hdr-title">TPC / TFS Lead Intelligence</div>
+      <div class="hdr-sub" id="hdrSub">GoHighLevel - All pipelines - 4-stage funnel</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <span class="data-mode dm-mock" id="dataModeBadge">demo data</span>
+    <div class="live-dot" id="liveDot" style="display:none"></div>
+    <div class="mock-dot" id="mockDot"></div>
+    <span class="ts" id="lastTs">-</span>
+    <button class="btn-sm" onclick="showSetup()">Settings</button>
+    <button class="btn-sm" onclick="fetchDash()">Refresh</button>
+  </div>
+</div>
+<div class="pbar">
+  <span class="plbl">Pipeline</span>
+  <button class="pb all-on" id="pb-all" onclick="filterPipe('all',this)">All</button>
+  <div id="pipeFilters" style="display:flex;gap:5px;flex-wrap:nowrap"></div>
+</div>
+<div class="tbar">
+  <span class="tl">Period</span>
+  <button class="tb" onclick="setR('7d',this)">7 days</button>
+  <button class="tb on" onclick="setR('30d',this)">30 days</button>
+  <button class="tb" onclick="setR('mtd',this)">This month</button>
+  <button class="tb" onclick="setR('lm',this)">Last month</button>
+  <button class="tb" onclick="setR('qtd',this)">Quarter</button>
+  <button class="tb" onclick="setR('ytd',this)">YTD</button>
+  <button class="tb" onclick="setR('custom',this)">Custom</button>
+  <div class="tbar-r">
+    <input type="date" id="d1" class="di">
+    <input type="date" id="d2" class="di">
+    <button class="btn-sm" onclick="fetchDash()">Go</button>
+  </div>
+</div>
+<div class="sbar" id="sBar"><span style="color:var(--tx3)">Loading...</span></div>
+<div class="tab-bar">
+  <button class="tab-btn tab-on" onclick="switchTab('overview',this)">Overview</button>
+  <button class="tab-btn" onclick="switchTab('rankings',this)">Rankings</button>
+</div>
+
+<!-- OVERVIEW TAB -->
+<div class="tab-pane tab-active" id="tab-overview">
+<div class="cnt">
+  <div class="funnel-cards">
+    <div class="fc"><div class="fc-accent" style="background:var(--ac)"></div><div class="fc-tag" style="background:rgba(91,110,245,.12);color:var(--ac)">01 Inbound</div><div class="fc-lbl">Total Leads</div><div class="fc-val" id="f-leads">-</div><div class="fc-rate rna" id="f-leads-r">all sources</div></div>
+    <div class="fc"><div class="fc-accent" style="background:var(--s1)"></div><div class="fc-tag" style="background:rgba(60,184,245,.12);color:var(--s1)">02 Booked</div><div class="fc-lbl">Inspection Booked</div><div class="fc-val" id="f-book">-</div><div class="fc-rate" id="f-book-r">-</div><div class="fc-sub">lead to booked</div></div>
+    <div class="fc"><div class="fc-accent" style="background:var(--s2)"></div><div class="fc-tag" style="background:rgba(26,219,130,.12);color:var(--s2)">03 Inspected</div><div class="fc-lbl">Inspection Completed</div><div class="fc-val" id="f-comp">-</div><div class="fc-rate" id="f-comp-r">-</div><div class="fc-sub">booked to completed</div></div>
+    <div class="fc"><div class="fc-accent" style="background:var(--s3)"></div><div class="fc-tag" style="background:rgba(245,184,0,.12);color:var(--s3)">04 Proposed</div><div class="fc-lbl">$ Proposed</div><div class="fc-val" id="f-prop">-</div><div class="fc-rate" id="f-prop-r">-</div><div class="fc-sub">completed to proposed</div></div>
+    <div class="fc"><div class="fc-accent" style="background:var(--s4)"></div><div class="fc-tag" style="background:rgba(245,91,110,.12);color:var(--s4)">05 Closed</div><div class="fc-lbl">$ Sold</div><div class="fc-val" id="f-sold">-</div><div class="fc-rate" id="f-sold-r">-</div><div class="fc-sub">proposed to sold</div></div>
+  </div>
+  <div class="metric-row">
+    <div class="mc"><div class="mc-top" style="background:var(--pu)"></div><div class="mc-lbl">Lead to Sold Rate</div><div class="mc-val" id="m-ltsr">-</div><div class="mc-sub">end-to-end</div></div>
+    <div class="mc"><div class="mc-top" style="background:var(--te)"></div><div class="mc-lbl">Avg Deal Value</div><div class="mc-val" id="m-adv">-</div><div class="mc-sub" id="m-rev">-</div></div>
+    <div class="mc"><div class="mc-top" style="background:var(--am)"></div><div class="mc-lbl">Total Pipeline $</div><div class="mc-val" id="m-pipe">-</div><div class="mc-sub">proposed + sold value</div></div>
+    <div class="mc"><div class="mc-top" style="background:var(--pk)"></div><div class="mc-lbl">Best Pipeline</div><div class="mc-val" id="m-best" style="font-size:12px;padding-top:3px">-</div><div class="mc-sub" id="m-best-r">-</div></div>
+    <div class="mc"><div class="mc-top" style="background:var(--or)"></div><div class="mc-lbl">Biggest Drop</div><div class="mc-val" id="m-drop" style="font-size:12px;padding-top:3px">-</div><div class="mc-sub" id="m-drop-r">-</div></div>
+  </div>
+  <div>
+    <div class="sec-h">
+      <div class="sec-t" style="font-family:var(--fm);font-size:13px">Pipeline breakdown <span class="sbg" id="srcBadge">-</span></div>
+      <select class="sort-sel" id="sortBy" onchange="renderTable()">
+        <option value="leads">Sort: Leads</option>
+        <option value="booked">Insp. Booked</option>
+        <option value="completed">Insp. Completed</option>
+        <option value="proposed">$ Proposed</option>
+        <option value="sold">$ Sold</option>
+        <option value="bookRate">Book rate</option>
+        <option value="ltsr">Close rate</option>
+      </select>
+    </div>
+    <div class="tbl-wrap">
+      <div class="tbl-hdr">
+        <span>Pipeline</span><span>Leads</span>
+        <span style="color:var(--s1)">Insp. Booked</span>
+        <span style="color:var(--s2)">Insp. Completed</span>
+        <span style="color:var(--s3)">Proposed</span>
+        <span style="color:var(--s4)">Sold</span>
+        <span>Book %</span><span>Close %</span>
+      </div>
+      <div id="tblBody"><div class="load-row"><div class="spin"></div><span>Loading...</span></div></div>
+    </div>
+  </div>
+  <div class="chart-row">
+    <div class="cc"><div class="sec-h"><div class="sec-t">Leads by pipeline</div></div><div style="position:relative;height:195px"><canvas id="cBar"></canvas></div></div>
+    <div class="cc"><div class="sec-h"><div class="sec-t">Book rate vs close rate</div></div><div style="position:relative;height:195px"><canvas id="cConv"></canvas></div></div>
+  </div>
+  <div class="tlc">
+    <div class="sec-h"><div class="sec-t">Lead volume over time</div><div class="tl-leg" id="tlLeg"></div></div>
+    <div style="position:relative;height:150px"><canvas id="cTl"></canvas></div>
+  </div>
+  <div class="bot-row">
+    <div class="panel"><div class="sec-h" style="margin-bottom:10px"><div class="sec-t">Full funnel</div></div><div id="fPanel"><div class="emp"><div class="emp-i">o</div><p>Loading...</p></div></div></div>
+    <div class="panel"><div class="sec-h" style="margin-bottom:10px"><div class="sec-t">Strategic signals</div></div><div id="sigPanel"><div class="emp"><div class="emp-i">o</div><p>Loading...</p></div></div></div>
+  </div>
+</div>
+</div>
+
+<!-- RANKINGS TAB -->
+<div class="tab-pane" id="tab-rankings">
+<div class="cnt">
+  <div class="composite-card">
+    <div class="composite-hdr">
+      <div class="sec-t" style="font-family:var(--fm);font-size:13px">Overall leaderboard</div>
+      <div style="font-size:10px;color:var(--tx3);margin-top:2px">Composite score: 40% volume + 35% booking rate + 25% close rate, normalized 0-100</div>
+    </div>
+    <div class="composite-hdr-row">
+      <span style="text-align:center">#</span><span></span><span style="text-align:left">Pipeline</span>
+      <span>Leads</span><span>Book %</span><span>Close %</span><span>Score</span>
+    </div>
+    <div id="rankComposite"><div class="load-row"><div class="spin"></div><span>Loading...</span></div></div>
+  </div>
+  <div class="rank-grid">
+    <div class="rank-card"><div class="rank-card-hdr"><div class="rank-card-title">Lead volume</div><div class="rank-card-sub">most inbound leads</div></div><div id="rankVolume"></div></div>
+    <div class="rank-card"><div class="rank-card-hdr"><div class="rank-card-title">Best booking rate</div><div class="rank-card-sub">lead to inspection booked</div></div><div id="rankBookRate"></div></div>
+    <div class="rank-card"><div class="rank-card-hdr"><div class="rank-card-title">Best close rate</div><div class="rank-card-sub">lead to $ sold</div></div><div id="rankCloseRate"></div></div>
+  </div>
+  <div class="rank-grid">
+    <div class="rank-card"><div class="rank-card-hdr"><div class="rank-card-title">Inspection completion</div><div class="rank-card-sub">booked to completed rate</div></div><div id="rankCompRate"></div></div>
+    <div class="rank-card"><div class="rank-card-hdr"><div class="rank-card-title">Best proposal rate</div><div class="rank-card-sub">completed to proposed</div></div><div id="rankPropRate"></div></div>
+    <div class="rank-card"><div class="rank-card-hdr"><div class="rank-card-title">Most jobs sold</div><div class="rank-card-sub">total $ sold count</div></div><div id="rankSold"></div></div>
+  </div>
+</div>
+</div>
+
+</div><!-- /dash -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+
+// ── CONFIG ───────────────────────────────────────────────
+var PIPELINES = [
+  {id:'p1',name:'Inbound: TPC Facebook Leads',short:'TPC Facebook',color:'#5b6ef5'},
+  {id:'p2',name:'Inbound: TFS Facebook Leads',short:'TFS Facebook',color:'#3cb8f5'},
+  {id:'p3',name:'Inbound: TFS Google LSA',    short:'TFS LSA',     color:'#1adb82'},
+  {id:'p4',name:'Inbound: TPC Google LSA',    short:'TPC LSA',     color:'#f5b800'},
+  {id:'p5',name:'Inbound: Yelp',              short:'Yelp',        color:'#f55b6e'},
+  {id:'p6',name:'Inbound: Glasshouse',        short:'Glasshouse',  color:'#9d6ef5'},
+  {id:'p7',name:'Inbound: Youtube Ads',       short:'YouTube',     color:'#f5823c'}
+];
+var STAGE_NAMES = {
+  booked:    'Inspection Booked',
+  completed: 'Inspection Completed',
+  proposed:  '$ Proposed',
+  sold:      '$ Sold'
+};
+// CORS proxy — forwards requests to GHL with correct headers
+// Using corsproxy.io which correctly passes custom headers
+var CORS_PROXY = 'https://corsproxy.io/?';
+var GHL_BASE   = 'https://services.leadconnectorhq.com';
+
+// ── STATE ────────────────────────────────────────────────
+var S = {
+  key:'', loc:'', range:'30d', activePipe:'all',
+  allData:[], filteredData:[], totals:{}, timeline:null, days:30,
+  ghlPipeMap:{}, isLive:false
+};
+var CH = {};
+
+// ── INIT UI ──────────────────────────────────────────────
+(function init(){
+  var sp = document.getElementById('setupPipes');
+  PIPELINES.forEach(function(p){
+    var d = document.createElement('div');
+    d.className = 'pchip';
+    d.innerHTML = '<div class="pchip-dot" style="background:'+p.color+'"></div><span>'+p.name+'</span>';
+    sp.appendChild(d);
+  });
+  var pf = document.getElementById('pipeFilters');
+  PIPELINES.forEach(function(p){
+    var b = document.createElement('button');
+    b.className = 'pb';
+    b.innerHTML = '<div style="width:5px;height:5px;border-radius:50%;background:'+p.color+';flex-shrink:0"></div>'+p.short;
+    b.onclick = function(){ filterPipe(p.id, this); };
+    pf.appendChild(b);
+  });
+  // Restore saved credentials
+  var k = localStorage.getItem('tpc_k');
+  var l = localStorage.getItem('tpc_l');
+  if(k) document.getElementById('ghl_key').value = k;
+  if(l) document.getElementById('ghl_loc').value = l;
+  // Auto-connect if we have saved creds
+  if(k && l){
+    S.key = cleanToken(k);
+    S.loc = l;
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('dash').style.display = 'flex';
+    fetchDash();
+  }
+})();
+
+// ── TOKEN HELPER ─────────────────────────────────────────
+// Strips "Bearer " prefix if user accidentally includes it
+function cleanToken(t){
+  t = t.trim();
+  if(t.toLowerCase().indexOf('bearer ') === 0) t = t.slice(7).trim();
+  return t;
+}
+
+// ── GHL API ──────────────────────────────────────────────
+// Calls GHL directly via corsproxy.io CORS proxy
+// The proxy forwards all headers including Version and Authorization
+async function ghlFetch(path){
+  var url = CORS_PROXY + encodeURIComponent(GHL_BASE + path);
+  var res = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Authorization': 'Bearer ' + S.key,
+      'Version':       '2021-07-28',
+      'Content-Type':  'application/json'
+    }
+  });
+  if(!res.ok){
+    var errText = await res.text();
+    throw new Error('GHL API error ' + res.status + ': ' + errText.slice(0,200));
+  }
+  return res.json();
+}
+
+async function loadPipelineMap(){
+  var data = await ghlFetch('/opportunities/pipelines?locationId=' + S.loc);
+  var pipelines = data.pipelines || [];
+  var map = {};
+  PIPELINES.forEach(function(p){
+    var found = pipelines.find(function(gp){ return gp.name === p.name; });
+    if(found){
+      var sm = {};
+      (found.stages || []).forEach(function(st){ sm[st.name] = st.id; });
+      map[p.id] = { ghlId: found.id, stages: sm };
+    }
+  });
+  return map;
+}
+
+async function loadOppsForPipeline(pipeInfo, start, end){
+  var all = [], startAfterId = null;
+  do {
+    var qs = 'location_id='+S.loc+'&pipeline_id='+pipeInfo.ghlId+'&startDate='+start+'&endDate='+end+'&limit=100';
+    if(startAfterId) qs += '&startAfterId=' + startAfterId;
+    var data = await ghlFetch('/opportunities/search?' + qs);
+    all = all.concat(data.opportunities || []);
+    startAfterId = (data.meta && data.meta.startAfterId) || null;
+  } while(startAfterId);
+  return all;
+}
+
+// ── CONNECT ──────────────────────────────────────────────
+async function doConnect(){
+  var key = document.getElementById('ghl_key').value.trim();
+  var loc = document.getElementById('ghl_loc').value.trim();
+  if(!key || !loc){ showErr('Please enter both your API Key and Location ID.'); return; }
+  S.key = cleanToken(key);
+  S.loc = loc;
+  localStorage.setItem('tpc_k', key);
+  localStorage.setItem('tpc_l', loc);
+  var btn = document.getElementById('connectBtn');
+  btn.textContent = 'Connecting...'; btn.disabled = true;
+  try {
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('dash').style.display = 'flex';
+    await fetchDash();
+  } catch(err){
+    showErr('Connection failed: ' + err.message);
+    btn.textContent = 'Connect & Load Dashboard'; btn.disabled = false;
+  }
+}
+function showErr(m){ var el=document.getElementById('errMsg'); el.textContent=m; el.style.display='block'; }
+function showSetup(){
+  document.getElementById('dash').style.display = 'none';
+  document.getElementById('setup').style.display = 'flex';
+  document.getElementById('connectBtn').textContent = 'Connect & Load Dashboard';
+  document.getElementById('connectBtn').disabled = false;
+}
+
+// ── TIME RANGE ───────────────────────────────────────────
+function setR(r, el){
+  S.range = r;
+  document.querySelectorAll('.tb').forEach(function(b){ b.classList.remove('on'); });
+  el.classList.add('on');
+  document.getElementById('d1').style.display = document.getElementById('d2').style.display = r==='custom' ? '' : 'none';
+  fetchDash();
+}
+function getDates(){
+  var now=new Date(), end=new Date(), start=new Date();
+  if(S.range==='7d')  start=new Date(+now-7*864e5);
+  else if(S.range==='30d') start=new Date(+now-30*864e5);
+  else if(S.range==='mtd') start=new Date(now.getFullYear(),now.getMonth(),1);
+  else if(S.range==='lm'){ start=new Date(now.getFullYear(),now.getMonth()-1,1); return{start:start,end:new Date(now.getFullYear(),now.getMonth(),0)}; }
+  else if(S.range==='qtd'){ var q=Math.floor(now.getMonth()/3); start=new Date(now.getFullYear(),q*3,1); }
+  else if(S.range==='ytd') start=new Date(now.getFullYear(),0,1);
+  else if(S.range==='custom'){ var v1=document.getElementById('d1').value,v2=document.getElementById('d2').value; return{start:v1?new Date(v1):start,end:v2?new Date(v2):end}; }
+  return {start:start, end:end};
+}
+
+// ── PIPELINE FILTER ──────────────────────────────────────
+function filterPipe(id, el){
+  S.activePipe = id;
+  document.querySelectorAll('.pb').forEach(function(b){ b.classList.remove('on','all-on'); });
+  if(id==='all'){ document.getElementById('pb-all').classList.add('all-on'); }
+  else { el.classList.add('on'); document.getElementById('pb-all').classList.remove('all-on'); }
+  applyFilter(); renderAll();
+  var found = PIPELINES.find(function(p){ return p.id===id; });
+  document.getElementById('hdrSub').textContent = id==='all' ? 'GoHighLevel - All 7 pipelines - 4-stage funnel' : 'GoHighLevel - '+(found?found.name:id);
+}
+function applyFilter(){
+  S.filteredData = S.activePipe==='all' ? S.allData : S.allData.filter(function(r){ return r.id===S.activePipe; });
+  S.totals = calcTotals(S.filteredData);
+}
+
+// ── FETCH ────────────────────────────────────────────────
+async function fetchDash(){
+  document.getElementById('lastTs').textContent = 'fetching...';
+  document.getElementById('tblBody').innerHTML = '<div class="load-row"><div class="spin"></div><span>Fetching from GoHighLevel...</span></div>';
+  var dates = getDates(), start = dates.start, end = dates.end;
+  S.days = Math.max(1, Math.round((end-start)/864e5));
+  try {
+    var rows = await fetchLiveRows(start, end);
+    S.allData = rows;
+    S.isLive = true;
+    applyFilter();
+    S.timeline = buildTimeline(rows, start, end);
+    setDataMode(true);
+    setStatusBar();
+    renderAll();
+    document.getElementById('lastTs').textContent = new Date().toLocaleTimeString();
+  } catch(err) {
+    console.warn('Live fetch failed, using demo data:', err.message);
+    var d2 = getDates();
+    S.allData = buildMockRows(d2.start, d2.end);
+    S.isLive = false;
+    applyFilter();
+    S.timeline = buildTimeline(S.allData, d2.start, d2.end);
+    setDataMode(false);
+    setStatusBar();
+    renderAll();
+    document.getElementById('lastTs').textContent = 'demo - ' + err.message.slice(0,40);
+  }
+}
+
+function setDataMode(isLive){
+  var badge = document.getElementById('dataModeBadge');
+  badge.className = 'data-mode ' + (isLive ? 'dm-live' : 'dm-mock');
+  badge.textContent = isLive ? 'live data' : 'demo data';
+  document.getElementById('liveDot').style.display = isLive ? '' : 'none';
+  document.getElementById('mockDot').style.display = isLive ? 'none' : '';
+}
+
+async function fetchLiveRows(start, end){
+  var pipeMap = await loadPipelineMap();
+  S.ghlPipeMap = pipeMap;
+  var si = start.toISOString(), ei = end.toISOString();
+  var rowMap = {};
+  PIPELINES.forEach(function(p){
+    rowMap[p.id] = Object.assign({}, p, {leads:0,booked:0,completed:0,proposed:0,sold:0,revenue:0,daily:{}});
+  });
+  await Promise.all(PIPELINES.map(async function(p){
+    var info = pipeMap[p.id];
+    if(!info){ console.warn('Pipeline not found in GHL:', p.name); return; }
+    var opps = await loadOppsForPipeline(info, si, ei);
+    opps.forEach(function(o){
+      var row = rowMap[p.id];
+      var sid = o.pipelineStageId;
+      row.leads++;
+      if(sid===info.stages[STAGE_NAMES.booked]||sid===info.stages[STAGE_NAMES.completed]||sid===info.stages[STAGE_NAMES.proposed]||sid===info.stages[STAGE_NAMES.sold]) row.booked++;
+      if(sid===info.stages[STAGE_NAMES.completed]||sid===info.stages[STAGE_NAMES.proposed]||sid===info.stages[STAGE_NAMES.sold]) row.completed++;
+      if(sid===info.stages[STAGE_NAMES.proposed]||sid===info.stages[STAGE_NAMES.sold]) row.proposed++;
+      if(sid===info.stages[STAGE_NAMES.sold]){ row.sold++; row.revenue += (o.monetaryValue||0); }
+      var day = (o.dateAdded||o.createdAt||'').slice(0,10);
+      if(day) row.daily[day] = (row.daily[day]||0) + 1;
+    });
+  }));
+  return computeRates(Object.values(rowMap), start, end);
+}
+
+function buildMockRows(start, end){
+  var days = Math.max(1, Math.round((end-start)/864e5));
+  var w = {p1:1.0,p2:0.85,p3:0.65,p4:0.55,p5:0.40,p6:0.30,p7:0.45};
+  return computeRates(PIPELINES.map(function(p){
+    var n = Math.round(28*w[p.id]*(days/30)*(0.65+Math.random()*0.7));
+    var leads=0,booked=0,completed=0,proposed=0,sold=0,revenue=0,daily={};
+    for(var i=0;i<n;i++){
+      leads++; var r=Math.random();
+      if(r<0.70) booked++;
+      if(r<0.52) completed++;
+      if(r<0.27) proposed++;
+      if(r<0.13){ sold++; revenue+=Math.round((600+Math.random()*2400)/50)*50; }
+      var d = rndDate(start.toISOString(), end.toISOString()).slice(0,10);
+      daily[d] = (daily[d]||0)+1;
+    }
+    return Object.assign({},p,{leads:leads,booked:booked,completed:completed,proposed:proposed,sold:sold,revenue:revenue,daily:daily});
+  }), start, end);
+}
+
+function computeRates(rows, start, end){
+  return rows.filter(function(r){ return r.leads>0; }).map(function(r){
+    return Object.assign({},r,{
+      bookRate: r.leads>0     ? r.booked/r.leads        : 0,
+      compRate: r.booked>0    ? r.completed/r.booked    : 0,
+      propRate: r.completed>0 ? r.proposed/r.completed  : 0,
+      soldRate: r.proposed>0  ? r.sold/r.proposed       : 0,
+      ltsr:     r.leads>0     ? r.sold/r.leads          : 0,
+      spark:    buildSpark(r.daily, start, end)
+    });
+  });
+}
+
+function buildSpark(daily, start, end){
+  var pts = Math.min(14, S.days);
+  return Array.from({length:pts}, function(_,i){
+    var d = new Date(+start+(+end-+start)*(i/(pts-1||1))).toISOString().slice(0,10);
+    return daily[d]||0;
+  });
+}
+
+function buildTimeline(rows, start, end){
+  var pts = Math.min(30, S.days), labels = [];
+  for(var i=0;i<pts;i++) labels.push(new Date(+start+(+end-+start)*(i/(pts-1||1))).toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+  return {
+    labels: labels,
+    datasets: rows.map(function(r){
+      return {
+        label: r.short, borderColor: r.color, backgroundColor: r.color+'12',
+        borderWidth:1.5, fill:false, tension:0.4, pointRadius:0, pointHoverRadius:4,
+        data: Array.from({length:pts}, function(_,i){
+          var d = new Date(+start+(+end-+start)*(i/(pts-1||1))).toISOString().slice(0,10);
+          return r.daily[d]||0;
+        })
+      };
+    })
+  };
+}
+
+function calcTotals(rows){
+  return rows.reduce(function(t,r){
+    return {leads:t.leads+r.leads,booked:t.booked+r.booked,completed:t.completed+r.completed,proposed:t.proposed+r.proposed,sold:t.sold+r.sold,revenue:t.revenue+r.revenue};
+  },{leads:0,booked:0,completed:0,proposed:0,sold:0,revenue:0});
+}
+
+function setStatusBar(){
+  var bar = document.getElementById('sBar'); bar.innerHTML = '';
+  S.allData.forEach(function(r){
+    var el = document.createElement('span'); el.className = 'sbi';
+    el.innerHTML = '<span class="sbd" style="background:'+r.color+'"></span><span style="color:var(--tx2)">'+r.short+' ('+r.leads+')</span>';
+    bar.appendChild(el);
+  });
+  if(!S.allData.length) bar.innerHTML = '<span style="color:var(--tx3)">No pipeline data found for this period</span>';
+}
+
+function rndDate(s,e){ var a=new Date(s).getTime(),b=new Date(e).getTime(); return new Date(a+Math.random()*(b-a)).toISOString(); }
+
+// ── TABS ─────────────────────────────────────────────────
+function switchTab(name, el){
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('tab-on'); });
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('tab-active'); });
+  el.classList.add('tab-on');
+  document.getElementById('tab-'+name).classList.add('tab-active');
+}
+
+// ── RENDER ALL ───────────────────────────────────────────
+function renderAll(){ renderSummary(); renderTable(); renderCharts(); renderFunnel(); renderSignals(); renderRankings(); }
+
+function rc(r){ return r>0.45?'rhi':r>0.27?'rmd':'rlo'; }
+function fmtM(n){ return n>=1000000?'$'+(n/1e6).toFixed(1)+'M':n>=1000?'$'+(n/1000).toFixed(1)+'k':'$'+Math.round(n); }
+function fmtP(n,d){ return d>0?(n/d*100).toFixed(1)+'%':'-'; }
+function setText(id,v){ var el=document.getElementById(id); if(el) el.textContent=v; }
+function setHtml(id,v){ var el=document.getElementById(id); if(el) el.innerHTML=v; }
+
+function renderSummary(){
+  var t=S.totals, leads=t.leads||0, booked=t.booked||0, completed=t.completed||0, proposed=t.proposed||0, sold=t.sold||0, revenue=t.revenue||0;
+  setText('f-leads', leads.toLocaleString());
+  setText('f-book',  booked.toLocaleString());
+  setText('f-comp',  completed.toLocaleString());
+  setText('f-prop',  proposed.toLocaleString());
+  setText('f-sold',  sold.toLocaleString());
+  setHtml('f-book-r','<span class="'+rc(booked/leads)+'">'+fmtP(booked,leads)+'</span> of leads');
+  setHtml('f-comp-r','<span class="'+rc(completed/booked)+'">'+fmtP(completed,booked)+'</span> of booked');
+  setHtml('f-prop-r','<span class="'+rc(proposed/completed)+'">'+fmtP(proposed,completed)+'</span> of completed');
+  setHtml('f-sold-r','<span class="'+rc(sold/proposed)+'">'+fmtP(sold,proposed)+'</span> of proposed');
+  setText('m-ltsr', fmtP(sold,leads));
+  setText('m-adv',  sold>0 ? fmtM(revenue/sold) : '-');
+  setText('m-rev',  sold>0 ? sold+' jobs sold' : 'no sales yet');
+  setText('m-pipe', revenue>0 ? fmtM(revenue) : '-');
+  var rows = S.filteredData.slice();
+  if(rows.length){
+    var best  = rows.slice().sort(function(a,b){ return b.ltsr-a.ltsr; })[0];
+    var worst = rows.filter(function(r){ return r.booked>0; }).sort(function(a,b){ return a.compRate-b.compRate; })[0];
+    setText('m-best', best.short);
+    setText('m-best-r', (best.ltsr*100).toFixed(1)+'% close rate');
+    if(worst){ setText('m-drop', worst.short); setText('m-drop-r', ((1-worst.compRate)*100).toFixed(1)+'% book to comp drop'); }
+  }
+}
+
+function renderTable(){
+  var body = document.getElementById('tblBody');
+  var rows = S.filteredData.slice();
+  if(!rows.length){ body.innerHTML='<div class="emp" style="padding:24px"><div class="emp-i">o</div><p>No data for this period</p></div>'; document.getElementById('srcBadge').textContent='0'; return; }
+  var sv = document.getElementById('sortBy').value;
+  rows.sort(function(a,b){ return sv==='leads'?b.leads-a.leads:sv==='booked'?b.booked-a.booked:sv==='completed'?b.completed-a.completed:sv==='proposed'?b.proposed-a.proposed:sv==='sold'?b.sold-a.sold:sv==='bookRate'?b.bookRate-a.bookRate:b.ltsr-a.ltsr; });
+  document.getElementById('srcBadge').textContent = rows.length+' pipeline'+(rows.length!==1?'s':'');
+  body.innerHTML = rows.map(function(r){
+    return '<div class="tr"><div class="sn"><div class="snd" style="background:'+r.color+'"></div><div><div class="snl" title="'+r.name+'">'+r.short+'</div><div class="snt">'+r.name+'</div></div></div>'
+      +'<div>'+r.leads+'</div>'
+      +'<div style="color:var(--s1)">'+r.booked+'</div>'
+      +'<div style="color:var(--s2)">'+r.completed+'</div>'
+      +'<div style="color:var(--s3)">'+r.proposed+'</div>'
+      +'<div style="color:var(--s4)">'+r.sold+'</div>'
+      +'<div class="cr '+rc(r.bookRate)+'">'+(r.bookRate*100).toFixed(1)+'%</div>'
+      +'<div class="cr '+rc(r.ltsr)+'">'+(r.ltsr*100).toFixed(1)+'%</div>'
+      +'</div>';
+  }).join('');
+}
+
+function renderCharts(){
+  var rows = S.filteredData;
+  if(CH.bar)  CH.bar.destroy();
+  if(CH.conv) CH.conv.destroy();
+  if(CH.tl)   CH.tl.destroy();
+  if(!rows.length) return;
+  var labels = rows.map(function(r){ return r.short; });
+  CH.bar = new Chart(document.getElementById('cBar'),{type:'bar',data:{labels:labels,datasets:[
+    {label:'Leads',  data:rows.map(function(r){return r.leads;}),    backgroundColor:rows.map(function(r){return r.color+'bb';}),borderRadius:3,borderSkipped:false},
+    {label:'Booked', data:rows.map(function(r){return r.booked;}),   backgroundColor:rows.map(function(r){return r.color+'55';}),borderRadius:3,borderSkipped:false},
+    {label:'Sold',   data:rows.map(function(r){return r.sold;}),     backgroundColor:rows.map(function(r){return r.color+'22';}),borderRadius:3,borderSkipped:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#4a5080',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#4a5080',font:{size:9}},grid:{color:'#14161f'}}}}});
+  CH.conv = new Chart(document.getElementById('cConv'),{type:'bar',data:{labels:labels,datasets:[
+    {label:'Book %', data:rows.map(function(r){return+(r.bookRate*100).toFixed(1);}),backgroundColor:'#3cb8f5bb',borderRadius:3,borderSkipped:false},
+    {label:'Close %',data:rows.map(function(r){return+(r.ltsr*100).toFixed(1);}),   backgroundColor:'#f55b6ebb',borderRadius:3,borderSkipped:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#4a5080',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#4a5080',font:{size:9},callback:function(v){return v+'%';}},grid:{color:'#14161f'},max:100}}}});
+  if(S.timeline){
+    var found = PIPELINES.find(function(p){ return p.id===S.activePipe; });
+    var tlData = S.activePipe==='all' ? S.timeline : {labels:S.timeline.labels,datasets:S.timeline.datasets.filter(function(ds){ return found&&ds.label===found.short; })};
+    CH.tl = new Chart(document.getElementById('cTl'),{type:'line',data:tlData,options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#4a5080',font:{size:9},maxTicksLimit:8},grid:{display:false}},y:{ticks:{color:'#4a5080',font:{size:9}},grid:{color:'#14161f'}}}}});
+    var leg = document.getElementById('tlLeg'); leg.innerHTML = '';
+    (tlData.datasets||[]).forEach(function(ds){ var s=document.createElement('span'); s.className='tll'; s.innerHTML='<span class="tls" style="background:'+ds.borderColor+'"></span>'+ds.label; leg.appendChild(s); });
+  }
+}
+
+function renderFunnel(){
+  var p = document.getElementById('fPanel'), t = S.totals;
+  if(!t.leads){ p.innerHTML='<div class="emp" style="padding:10px"><p>No data for this period</p></div>'; return; }
+  var stages = [
+    {label:'Total Leads',           val:t.leads,     pct:100,                          col:'var(--ac)'},
+    {label:'Inspection Booked',     val:t.booked,    pct:fmtP(t.booked,t.leads),       col:'var(--s1)'},
+    {label:'Inspection Completed',  val:t.completed, pct:fmtP(t.completed,t.booked),   col:'var(--s2)'},
+    {label:'$ Proposed',            val:t.proposed,  pct:fmtP(t.proposed,t.completed), col:'var(--s3)'},
+    {label:'$ Sold',                val:t.sold,      pct:fmtP(t.sold,t.proposed),      col:'var(--s4)'}
+  ];
+  p.innerHTML = stages.map(function(s,i){
+    var bw = t.leads>0 ? (s.val/t.leads*100).toFixed(0) : 0;
+    var prev = i>0 ? stages[i-1].val : null;
+    var drop = prev&&prev>s.val ? ((prev-s.val)/prev*100).toFixed(1) : null;
+    return '<div class="ff-stage"><div class="ff-ic" style="background:'+s.col+'18;color:'+s.col+'">'+(i+1)+'</div>'
+      +'<div class="ff-body"><div class="ff-top"><span class="ff-lbl">'+s.label+'</span><span class="ff-val" style="color:'+s.col+'">'+s.val.toLocaleString()+'<span class="ff-pct">'+s.pct+'</span></span></div>'
+      +'<div class="ff-bg"><div class="ff-fill" style="width:'+bw+'%;background:'+s.col+'"></div></div>'
+      +(drop?'<div class="ff-drop">'+drop+'% did not advance</div>':'')
+      +'</div></div>';
+  }).join('');
+}
+
+function renderSignals(){
+  var p = document.getElementById('sigPanel'), rows = S.filteredData;
+  if(!rows.length){ p.innerHTML='<div class="emp" style="padding:10px"><p>No data yet</p></div>'; return; }
+  var t = S.totals;
+  var byBook  = rows.slice().sort(function(a,b){ return b.bookRate-a.bookRate; });
+  var byClose = rows.slice().sort(function(a,b){ return b.ltsr-a.ltsr; });
+  var byVol   = rows.slice().sort(function(a,b){ return b.leads-a.leads; });
+  var byDrop  = rows.filter(function(r){ return r.booked>0; }).sort(function(a,b){ return a.compRate-b.compRate; });
+  var sigs = [];
+  if(byBook[0]) sigs.push({i:'+',c:'var(--s1)',t:'Best booking rate',b:'<strong>'+byBook[0].short+'</strong> books '+(byBook[0].bookRate*100).toFixed(1)+'% of leads'});
+  if(byBook.length>1) sigs.push({i:'-',c:'var(--rd)',t:'Lowest booking rate',b:'<strong>'+byBook[byBook.length-1].short+'</strong> at '+(byBook[byBook.length-1].bookRate*100).toFixed(1)+'% - review speed-to-lead'});
+  if(byClose[0]) sigs.push({i:'$',c:'var(--s4)',t:'Best close rate',b:'<strong>'+byClose[0].short+'</strong> closes '+(byClose[0].ltsr*100).toFixed(1)+'% of leads to $ Sold'});
+  if(byDrop[0]) sigs.push({i:'!',c:'var(--am)',t:'Biggest booked to completed gap',b:'<strong>'+byDrop[0].short+'</strong> loses '+((1-byDrop[0].compRate)*100).toFixed(1)+'% between booked and completed'});
+  if(byVol[0]) sigs.push({i:'#',c:'var(--pu)',t:'Highest volume',b:'<strong>'+byVol[0].short+'</strong> driving '+byVol[0].leads+' leads - verify inspector capacity'});
+  if(t.leads&&t.sold) sigs.push({i:'*',c:'var(--te)',t:'Overall funnel health',b:t.sold+' sold from '+t.leads+' leads - <strong>'+(t.sold/t.leads*100).toFixed(1)+'% end-to-end close rate</strong>'});
+  p.innerHTML = sigs.map(function(s){ return '<div class="sig"><div class="sig-i" style="background:'+s.c+'20;color:'+s.c+'">'+s.i+'</div><div><div class="sig-t">'+s.t+'</div><div class="sig-b">'+s.b+'</div></div></div>'; }).join('');
+}
+
+function renderRankings(){
+  var rows = S.filteredData;
+  var ids = ['rankComposite','rankVolume','rankBookRate','rankCloseRate','rankCompRate','rankPropRate','rankSold'];
+  if(!rows||!rows.length){
+    ids.forEach(function(id){ var el=document.getElementById(id); if(el) el.innerHTML='<div class="emp" style="padding:16px"><p>No data for this period</p></div>'; });
+    return;
+  }
+  function norm(arr,key){ var vals=arr.map(function(r){return r[key]||0;}); var mx=Math.max.apply(null,vals)||1; return function(v){return(v/mx)*100;}; }
+  var nL=norm(rows,'leads'), nB=norm(rows,'bookRate'), nC=norm(rows,'ltsr');
+  var scored = rows.map(function(r){ return Object.assign({},r,{score:Math.round(nL(r.leads)*0.40+nB(r.bookRate)*0.35+nC(r.ltsr)*0.25)}); }).sort(function(a,b){return b.score-a.score;});
+  var compEl = document.getElementById('rankComposite');
+  if(compEl){
+    compEl.innerHTML = scored.map(function(r,i){
+      var pos=i+1, pc=pos===1?'rank-pos-1':pos===2?'rank-pos-2':pos===3?'rank-pos-3':'rank-pos-n';
+      var sc=r.score>=70?'var(--gr)':r.score>=45?'var(--am)':'var(--rd)';
+      var sb=r.score>=70?'rgba(26,219,130,.1)':r.score>=45?'rgba(245,184,0,.1)':'rgba(245,91,110,.1)';
+      return '<div class="composite-row">'
+        +'<div class="rank-pos '+pc+'">'+pos+'</div>'
+        +'<div style="width:7px;height:7px;border-radius:50%;background:'+r.color+'"></div>'
+        +'<div style="text-align:left"><div style="font-size:11px;font-weight:600;color:var(--tx)">'+r.short+'</div><div style="font-size:9px;color:var(--tx3)">'+r.name+'</div></div>'
+        +'<div>'+r.leads+'</div>'
+        +'<div class="'+rc(r.bookRate)+'">'+(r.bookRate*100).toFixed(1)+'%</div>'
+        +'<div class="'+rc(r.ltsr)+'">'+(r.ltsr*100).toFixed(1)+'%</div>'
+        +'<div><span class="score-badge" style="background:'+sb+';color:'+sc+'">'+r.score+'</span></div>'
+        +'</div>';
+    }).join('');
+  }
+  function buildCard(elId, sortFn, valFn){
+    var el=document.getElementById(elId); if(!el) return;
+    var sorted=rows.slice().sort(sortFn);
+    var maxV=valFn(sorted[0])||1;
+    el.innerHTML=sorted.map(function(r,i){
+      var pos=i+1, pc=pos===1?'rank-pos-1':pos===2?'rank-pos-2':pos===3?'rank-pos-3':'rank-pos-n';
+      var val=valFn(r), bw=(val/maxV*100).toFixed(0);
+      var display=typeof val==='number'&&val<2?(val*100).toFixed(1)+'%':val;
+      return '<div class="rank-row">'
+        +'<div class="rank-pos '+pc+'">'+pos+'</div>'
+        +'<div class="rank-dot" style="background:'+r.color+'"></div>'
+        +'<div style="flex:1;min-width:0"><div class="rank-name">'+r.short+'</div><div class="rank-bar-bg"><div class="rank-bar-fill" style="width:'+bw+'%;background:'+r.color+'"></div></div></div>'
+        +'<div class="rank-val" style="color:'+r.color+'">'+display+'</div>'
+        +'</div>';
+    }).join('');
+  }
+  buildCard('rankVolume',   function(a,b){return b.leads-a.leads;},      function(r){return r.leads;});
+  buildCard('rankBookRate', function(a,b){return b.bookRate-a.bookRate;}, function(r){return r.bookRate;});
+  buildCard('rankCloseRate',function(a,b){return b.ltsr-a.ltsr;},        function(r){return r.ltsr;});
+  buildCard('rankCompRate', function(a,b){return b.compRate-a.compRate;}, function(r){return r.compRate;});
+  buildCard('rankPropRate', function(a,b){return b.propRate-a.propRate;}, function(r){return r.propRate;});
+  buildCard('rankSold',     function(a,b){return b.sold-a.sold;},        function(r){return r.sold;});
+}
+
+</script>
+</body>
+</html>
